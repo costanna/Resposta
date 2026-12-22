@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2023",
+    "module": "nodenext",
+    "types": ["node", "jest"],
+    "isolatedModules": true
+  },
+  "include": ["src", "scripts", "tests"]
+}

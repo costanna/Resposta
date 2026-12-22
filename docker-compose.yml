@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: resolta
+      POSTGRES_PASSWORD: resolta
+      POSTGRES_DB: resolta
+    volumes:
+      - resolta-data:/var/lib/postgresql/data
+      - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      # Con -h se comprueba por TCP: mientras se inicializa, el servidor temporal todavía no escucha ahí
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "resolta", "-d", "resolta"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  resolta-data:
