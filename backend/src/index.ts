@@ -1,6 +1,7 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import authRoutes from './routes/auth';
+import ticketRoutes from './routes/tickets';
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/tickets', ticketRoutes);
 
 // Express reconoce el manejador de errores porque tiene 4 parámetros
 app.use((error: any, req: Request, res: Response, next: NextFunction) => {
