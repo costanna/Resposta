@@ -1,3 +1,4 @@
+-- shortcut: no modifica tablas que ya existen; usar migraciones cuando haya datos que conservar
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name TEXT NOT NULL,
