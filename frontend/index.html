@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // El tema se decide antes de pintar para que no haya un destello claro
+      let theme = localStorage.getItem('resolta-theme')
+
+      if (theme !== 'light' && theme !== 'dark') {
+        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          theme = 'dark'
+        } else {
+          theme = 'light'
+        }
+      }
+
+      document.documentElement.dataset.theme = theme
+    </script>
+    <meta name="description" content="Resolta es una app de tickets de soporte: el cliente abre una incidencia y un agente la atiende hasta resolverla." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Resolta</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
