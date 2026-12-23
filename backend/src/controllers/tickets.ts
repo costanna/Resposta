@@ -17,7 +17,49 @@ const SELECT_TICKETS = `
   LEFT JOIN users agent ON agent.id = t.agent_id
 `;
 
+// Sin el email, igual que en SELECT_TICKETS
+const SELECT_REPLIES = `
+  SELECT
+    r.id,
+    author.name AS "authorName",
+    author.role AS "authorRole",
+    r.text,
+    r.created_at AS "createdAt"
+  FROM replies r
+  JOIN users author ON author.id = r.author_id
+`;
+
 const PAGE_SIZE = 12;
+
+// Devuelve null si el ticket no existe o si un cliente pide uno que no es suyo
+const findTicket = async (id: string, user: { id: number; role: string }) => {
+  const onlyDigits = /^\d+$/.test(id);
+
+  // 2147483647 es el máximo de INTEGER: con un número mayor PostgreSQL daría error
+  if (!onlyDigits || Number(id) > 2147483647) {
+    return null;
+  }
+
+  // null significa que no se filtra por cliente
+  let clientId = null;
+
+  if (user.role !== 'agent') {
+    clientId = user.id;
+  }
+
+  const result = await pool.query(
+    `${SELECT_TICKETS}
+    WHERE t.id = $1
+      AND ($2::integer IS NULL OR t.client_id = $2)`,
+    [id, clientId]
+  );
+
+  if (result.rows.length === 0) {
+    return null;
+  }
+
+  return result.rows[0];
+};
 
 export const createTicket = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -127,4 +169,75 @@ export const listTickets = async (req: Request, res: Response) => {
   );
 
   res.status(200).json({ tickets: result.rows, total, page, totalPages });
+};
+
+export const getTicket = async (req: Request, res: Response) => {
+  const ticket = await findTicket(req.params.id as string, res.locals.user);
+
+  if (ticket === null) {
+    res.status(404).json({ error: 'Ticket no encontrado' });
+    return;
+  }
+
+  const result = await pool.query(
+    `${SELECT_REPLIES}
+    WHERE r.ticket_id = $1
+    ORDER BY r.created_at ASC, r.id ASC`,
+    [ticket.id]
+  );
+
+  res.status(200).json({ ...ticket, replies: result.rows });
+};
+
+export const createReply = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = res.locals.user;
+    const ticket = await findTicket(req.params.id as string, user);
+
+    if (ticket === null) {
+      res.status(404).json({ error: 'Ticket no encontrado' });
+      return;
+    }
+
+    if (user.role === 'agent' && ticket.agentId !== user.id) {
+      res.status(403).json({ error: 'No tienes permiso' });
+      return;
+    }
+
+    if (ticket.status === 'resolved') {
+      res.status(409).json({ error: 'El ticket está resuelto' });
+      return;
+    }
+
+    if (!req.body) {
+      res.status(400).json({ error: 'Faltan datos' });
+      return;
+    }
+
+    const { text } = req.body;
+
+    if (typeof text !== 'string') {
+      res.status(400).json({ error: 'Faltan datos' });
+      return;
+    }
+
+    const cleanText = text.trim();
+
+    if (cleanText === '' || cleanText.length > 2000) {
+      res.status(400).json({ error: 'Respuesta no válida' });
+      return;
+    }
+
+    const insertResult = await pool.query(
+      'INSERT INTO replies (ticket_id, author_id, text) VALUES ($1, $2, $3) RETURNING id',
+      [ticket.id, user.id, cleanText]
+    );
+    const replyId = insertResult.rows[0].id;
+
+    const result = await pool.query(`${SELECT_REPLIES} WHERE r.id = $1`, [replyId]);
+
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    next(error);
+  }
 };

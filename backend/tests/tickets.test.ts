@@ -266,3 +266,213 @@ describe('GET /api/tickets', () => {
     expect(response.body).toEqual({ error: 'Página no válida' });
   });
 });
+
+const getTicket = (token: string, id: number | string) => {
+  return request(app).get(`/api/tickets/${id}`).set('Authorization', `Bearer ${token}`);
+};
+
+const createReply = (token: string, id: number | string, body: object) => {
+  return request(app).post(`/api/tickets/${id}/replies`).set('Authorization', `Bearer ${token}`).send(body);
+};
+
+const countReplies = async () => {
+  const result = await pool.query('SELECT id FROM replies');
+
+  return result.rows.length;
+};
+
+// Ana es la dueña del ticket 1 y Marta la agente asignada
+const createAssignedTicket = async () => {
+  const ana = await createUser('Ana', 'client');
+  const marta = await createUser('Marta', 'agent');
+  await createTicket(ana.token, ticket);
+  await pool.query('UPDATE tickets SET agent_id = $1', [marta.id]);
+
+  return { ana, marta };
+};
+
+describe('GET /api/tickets/:id', () => {
+  it('el cliente ve su ticket con las respuestas en orden', async () => {
+    const { ana, marta } = await createAssignedTicket();
+    await createReply(ana.token, 1, { text: 'Sigue igual' });
+    await createReply(marta.token, 1, { text: 'Lo miro' });
+
+    const response = await getTicket(ana.token, 1);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ id: 1, title: ticket.title, clientName: 'Ana', agentName: 'Marta' });
+    expect(response.body.replies).toEqual([
+      { id: 1, authorName: 'Ana', authorRole: 'client', text: 'Sigue igual', createdAt: expect.any(String) },
+      { id: 2, authorName: 'Marta', authorRole: 'agent', text: 'Lo miro', createdAt: expect.any(String) },
+    ]);
+  });
+
+  it('distingue al agente del cliente aunque se llamen igual', async () => {
+    const { ana, marta } = await createAssignedTicket();
+    // createUser saca el email del nombre, así que el nombre se iguala después
+    await pool.query("UPDATE users SET name = 'Ana' WHERE id = $1", [marta.id]);
+    await createReply(ana.token, 1, { text: 'Sigue igual' });
+    await createReply(marta.token, 1, { text: 'Lo miro' });
+
+    const response = await getTicket(ana.token, 1);
+
+    expect(response.body.replies).toMatchObject([
+      { authorName: 'Ana', authorRole: 'client' },
+      { authorName: 'Ana', authorRole: 'agent' },
+    ]);
+  });
+
+  it('devuelve replies vacío si no hay respuestas', async () => {
+    const ana = await createUser('Ana', 'client');
+    await createTicket(ana.token, ticket);
+
+    const response = await getTicket(ana.token, 1);
+
+    expect(response.body.replies).toEqual([]);
+  });
+
+  it('un agente ve un ticket que no tiene asignado', async () => {
+    const ana = await createUser('Ana', 'client');
+    const marta = await createUser('Marta', 'agent');
+    await createTicket(ana.token, ticket);
+
+    const response = await getTicket(marta.token, 1);
+
+    expect(response.status).toBe(200);
+  });
+
+  // El ticket 1 es de Ana y lo pide Luis
+  it.each(['1', '2', 'abc', '1.5', '-1', '99999999999'])('responde 404 a un cliente con el id %s', async (id) => {
+    const ana = await createUser('Ana', 'client');
+    const luis = await createUser('Luis', 'client');
+    await createTicket(ana.token, ticket);
+
+    const response = await getTicket(luis.token, id);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: 'Ticket no encontrado' });
+  });
+
+  it('no devuelve el email de ningún usuario', async () => {
+    const { ana, marta } = await createAssignedTicket();
+    await createReply(marta.token, 1, { text: 'Lo miro' });
+
+    const response = await getTicket(ana.token, 1);
+
+    expect(response.body.replies).toHaveLength(1);
+    expect(response.text).not.toContain('@test.com');
+  });
+
+  it('responde 401 sin token', async () => {
+    const response = await request(app).get('/api/tickets/1');
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe('POST /api/tickets/:id/replies', () => {
+  it('el cliente responde en su ticket con su propio author_id', async () => {
+    const { ana, marta } = await createAssignedTicket();
+
+    const response = await createReply(ana.token, 1, { text: '  Sigue igual  ', author_id: marta.id });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+      id: 1,
+      authorName: 'Ana',
+      authorRole: 'client',
+      text: 'Sigue igual',
+      createdAt: expect.any(String),
+    });
+    const result = await pool.query('SELECT author_id, text FROM replies');
+    expect(result.rows).toEqual([{ author_id: ana.id, text: 'Sigue igual' }]);
+  });
+
+  it('el agente asignado responde', async () => {
+    const { marta } = await createAssignedTicket();
+
+    const response = await createReply(marta.token, 1, { text: 'Lo miro' });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ authorName: 'Marta', authorRole: 'agent', text: 'Lo miro' });
+  });
+
+  it('responde 404 a un cliente en un ticket ajeno', async () => {
+    await createAssignedTicket();
+    const luis = await createUser('Luis', 'client');
+
+    const response = await createReply(luis.token, 1, { text: 'Hola' });
+
+    expect(response.status).toBe(404);
+    expect(await countReplies()).toBe(0);
+  });
+
+  it('responde 403 a un agente que no lo tiene asignado', async () => {
+    await createAssignedTicket();
+    const pedro = await createUser('Pedro', 'agent');
+
+    const response = await createReply(pedro.token, 1, { text: 'Hola' });
+
+    expect(response.status).toBe(403);
+    expect(await countReplies()).toBe(0);
+  });
+
+  it('responde 403 a un agente si el ticket no tiene agente', async () => {
+    const ana = await createUser('Ana', 'client');
+    const marta = await createUser('Marta', 'agent');
+    await createTicket(ana.token, ticket);
+
+    const response = await createReply(marta.token, 1, { text: 'Hola' });
+
+    expect(response.status).toBe(403);
+    expect(await countReplies()).toBe(0);
+  });
+
+  it('responde 409 si el ticket está resuelto', async () => {
+    const { ana, marta } = await createAssignedTicket();
+    await pool.query("UPDATE tickets SET status = 'resolved'");
+
+    const forAna = await createReply(ana.token, 1, { text: 'Hola' });
+    const forMarta = await createReply(marta.token, 1, { text: 'Hola' });
+
+    expect(forAna.status).toBe(409);
+    expect(forMarta.status).toBe(409);
+    expect(await countReplies()).toBe(0);
+  });
+
+  it.each([
+    ['texto vacío', { text: '' }],
+    ['texto de espacios', { text: '   ' }],
+    ['texto de 2001', { text: 'a'.repeat(2001) }],
+    ['texto numérico', { text: 5 }],
+  ])('responde 400 con %s', async (_case, body) => {
+    const { ana } = await createAssignedTicket();
+
+    const response = await createReply(ana.token, 1, body);
+
+    expect(response.status).toBe(400);
+    expect(await countReplies()).toBe(0);
+  });
+
+  it('responde 400 sin body', async () => {
+    const { ana } = await createAssignedTicket();
+
+    const response = await request(app).post('/api/tickets/1/replies').set('Authorization', `Bearer ${ana.token}`);
+
+    expect(response.status).toBe(400);
+  });
+
+  it('acepta un texto de 2000', async () => {
+    const { ana } = await createAssignedTicket();
+
+    const response = await createReply(ana.token, 1, { text: 'a'.repeat(2000) });
+
+    expect(response.status).toBe(201);
+  });
+
+  it('responde 401 sin token', async () => {
+    const response = await request(app).post('/api/tickets/1/replies').send({ text: 'Hola' });
+
+    expect(response.status).toBe(401);
+  });
+});
