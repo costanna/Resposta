@@ -241,3 +241,69 @@ export const createReply = async (req: Request, res: Response, next: NextFunctio
     next(error);
   }
 };
+
+export const assignTicket = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = res.locals.user;
+    const ticket = await findTicket(req.params.id as string, user);
+
+    if (ticket === null) {
+      res.status(404).json({ error: 'Ticket no encontrado' });
+      return;
+    }
+
+    // La condición agent_id IS NULL impide que dos agentes a la vez se queden el mismo ticket
+    const updateResult = await pool.query(
+      "UPDATE tickets SET agent_id = $1, status = 'in_progress' WHERE id = $2 AND agent_id IS NULL",
+      [user.id, ticket.id]
+    );
+
+    if (updateResult.rowCount === 0) {
+      res.status(409).json({ error: 'El ticket ya está asignado' });
+      return;
+    }
+
+    const updatedTicket = await findTicket(req.params.id as string, user);
+
+    res.status(200).json(updatedTicket);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateStatus = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = res.locals.user;
+    const ticket = await findTicket(req.params.id as string, user);
+
+    if (ticket === null) {
+      res.status(404).json({ error: 'Ticket no encontrado' });
+      return;
+    }
+
+    if (ticket.agentId !== user.id) {
+      res.status(403).json({ error: 'No tienes permiso' });
+      return;
+    }
+
+    if (!req.body) {
+      res.status(400).json({ error: 'Faltan datos' });
+      return;
+    }
+
+    const { status } = req.body;
+
+    if (status !== 'in_progress' && status !== 'resolved') {
+      res.status(400).json({ error: 'Estado no válido' });
+      return;
+    }
+
+    await pool.query('UPDATE tickets SET status = $1 WHERE id = $2', [status, ticket.id]);
+
+    const updatedTicket = await findTicket(req.params.id as string, user);
+
+    res.status(200).json(updatedTicket);
+  } catch (error) {
+    next(error);
+  }
+};
