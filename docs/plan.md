@@ -74,7 +74,7 @@ Cada uno tiene su test en el paso indicado.
 
 **Archivos:** `src/routes/tickets.ts`, `src/controllers/tickets.ts`, `tests/tickets.test.ts`.
 
-**Deja listo:** `createTicket` y `listTickets`. Cada ticket: `{ id, title, description, status, clientName, agentId, agentName, createdAt }`, con los nombres obtenidos con `JOIN` en una sola consulta. Los más recientes van primero.
+**Deja listo:** `createTicket` y `listTickets`. Cada ticket: `{ id, title, description, status, clientName, agentId, agentName, createdAt }`, con los nombres obtenidos con `JOIN` en una sola consulta. Los más recientes van primero. `listTickets` devuelve páginas de 12: `{ tickets, total, page, totalPages }`.
 
 **Tests:**
 
@@ -83,11 +83,12 @@ Cada uno tiene su test en el paso indicado.
 - [ ] Un agente intenta crear un ticket: 403. Sin token: 401.
 - [ ] Un cliente solo ve los suyos y un agente los ve todos.
 - [ ] `?status=open` filtra y `?status=otro` devuelve 400.
+- [ ] Con 13 tickets, la primera página trae 12 y la segunda 1. `?page=abc` devuelve 400 y una página demasiado alta devuelve la última.
 - [ ] La respuesta no incluye el email del cliente.
 
 ## Paso 4. Detalle y respuestas
 
-**Deja listo:** `getTicket` (el ticket más `replies: { id, authorName, text, createdAt }[]`, de la más antigua a la más nueva) y `createReply`.
+**Deja listo:** `getTicket` (el ticket más `replies: { id, authorName, authorRole, text, createdAt }[]`, de la más antigua a la más nueva) y `createReply`.
 
 **Tests:**
 

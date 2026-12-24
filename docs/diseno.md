@@ -93,7 +93,7 @@ Cliente y agente comparten las páginas `Tickets` y `TicketDetail`. Los botones 
 | `GET /api/health` | Todos | Responde sin consultar la base de datos |
 | `POST /api/auth/register` | Todos | Crea un cliente |
 | `POST /api/auth/login` | Todos | Devuelve el token y los datos del usuario |
-| `GET /api/tickets?status=` | Con sesión | Lista los tickets que le tocan |
+| `GET /api/tickets?status=&page=` | Con sesión | Lista los tickets que le tocan, de 12 en 12 |
 | `POST /api/tickets` | Cliente | Crea un ticket |
 | `GET /api/tickets/:id` | Con sesión | Ticket con sus respuestas |
 | `POST /api/tickets/:id/replies` | Con sesión | Añade una respuesta |
