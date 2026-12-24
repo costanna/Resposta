@@ -8,13 +8,13 @@ describe('esquema de la base de datos', () => {
     await pool.end();
   });
 
-  it('existen las tablas users, tickets y replies', async () => {
+  it('existen las tablas users, tickets, replies y login_attempts', async () => {
     const result = await pool.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name"
     );
     const tables = result.rows.map((row) => row.table_name);
 
-    expect(tables).toEqual(['replies', 'tickets', 'users']);
+    expect(tables).toEqual(['login_attempts', 'replies', 'tickets', 'users']);
   });
 
   it('rechaza un role desconocido', async () => {

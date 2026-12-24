@@ -84,6 +84,8 @@ Cliente y agente comparten las páginas `Tickets` y `TicketDetail`. Los botones 
 
 **replies**: `id`, `ticket_id` → tickets, `author_id` → users, `text`, `created_at`
 
+**login_attempts**: `id`, `email`, `ip`, `created_at`. Guarda los intentos de inicio de sesión fallidos
+
 `role` y `status` llevan un `CHECK` con sus valores. Hay índices en `tickets.client_id` y `replies.ticket_id`.
 
 ## API
@@ -100,7 +102,7 @@ Cliente y agente comparten las páginas `Tickets` y `TicketDetail`. Los botones 
 | `PATCH /api/tickets/:id/assign` | Agente | Se asigna el ticket |
 | `PATCH /api/tickets/:id/status` | Agente asignado | Lo resuelve o lo reabre |
 
-Códigos de error: 400 datos no válidos, 401 sin sesión, 403 sin permiso, 404 no existe, 409 conflicto (email repetido, ticket ya asignado o ticket resuelto), 500 error inesperado.
+Códigos de error: 400 datos no válidos, 401 sin sesión, 403 sin permiso, 404 no existe, 409 conflicto (email repetido, ticket ya asignado o ticket resuelto), 429 demasiados intentos (5 fallos de login en 15 minutos con el mismo email e IP), 500 error inesperado.
 
 ## Seguridad y errores
 

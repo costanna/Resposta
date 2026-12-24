@@ -12,7 +12,7 @@ const user = {
 };
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE users, tickets, replies RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE users, tickets, replies, login_attempts RESTART IDENTITY CASCADE');
 });
 
 afterAll(async () => {
@@ -108,6 +108,76 @@ describe('POST /api/auth/login', () => {
     expect(unknownEmail.status).toBe(401);
     expect(wrongPassword.status).toBe(401);
     expect(unknownEmail.body).toEqual(wrongPassword.body);
+  });
+});
+
+describe('límite de intentos de login', () => {
+  const wrong = { email: user.email, password: 'incorrecta' };
+
+  const failLogin = async (times: number) => {
+    for (let i = 0; i < times; i++) {
+      await login(wrong);
+    }
+  };
+
+  beforeEach(async () => {
+    await register(user);
+  });
+
+  it('responde 429 tras 5 fallos, aunque la contraseña sea correcta', async () => {
+    await failLogin(5);
+
+    const response = await login({ email: user.email, password: user.password });
+
+    expect(response.status).toBe(429);
+  });
+
+  it('no bloquea el mismo email desde otra IP', async () => {
+    await failLogin(5);
+
+    const response = await login({ email: user.email, password: user.password }).set('X-Forwarded-For', '203.0.113.7');
+
+    expect(response.status).toBe(200);
+  });
+
+  it('no bloquea otro email desde la misma IP', async () => {
+    await register({ ...user, email: 'otra@test.com' });
+    await failLogin(5);
+
+    const response = await login({ email: 'otra@test.com', password: user.password });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('también bloquea un email que no existe', async () => {
+    const unknown = { email: 'nadie@test.com', password: 'incorrecta' };
+
+    for (let i = 0; i < 5; i++) {
+      await login(unknown);
+    }
+
+    const response = await login(unknown);
+
+    expect(response.status).toBe(429);
+  });
+
+  it('no cuenta los fallos de hace más de 15 minutos', async () => {
+    await failLogin(5);
+    await pool.query("UPDATE login_attempts SET created_at = now() - interval '16 minutes'");
+
+    const response = await login({ email: user.email, password: user.password });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('un login correcto pone la cuenta a cero', async () => {
+    await failLogin(4);
+    await login({ email: user.email, password: user.password });
+    await failLogin(4);
+
+    const response = await login({ email: user.email, password: user.password });
+
+    expect(response.status).toBe(200);
   });
 });
 

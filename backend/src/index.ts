@@ -5,6 +5,9 @@ import ticketRoutes from './routes/tickets';
 
 const app = express();
 
+// Detrás de Vercel, req.ip tiene que ser la del visitante y no la del proxy
+app.set('trust proxy', 1);
+
 app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(express.json());
 

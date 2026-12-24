@@ -26,5 +26,13 @@ CREATE TABLE IF NOT EXISTS replies (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Sin clave ajena a users: también se cuentan los fallos con emails que no existen
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email TEXT NOT NULL,
+  ip TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE INDEX IF NOT EXISTS tickets_client_id_idx ON tickets (client_id);
 CREATE INDEX IF NOT EXISTS replies_ticket_id_idx ON replies (ticket_id);

@@ -123,7 +123,7 @@ npm run test:e2e
 
 ## Límites conocidos
 
-- No hay límite de intentos de inicio de sesión.
+- El límite de inicio de sesión (5 fallos en 15 minutos) va por email e IP, así que no frena a quien cambie de IP.
 - El token se guarda en `localStorage`. Una cookie `HttpOnly` lo protegería mejor frente a scripts maliciosos.
 - `db:schema` crea las tablas que faltan, pero no modifica las que ya existen.
 

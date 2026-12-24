@@ -29,6 +29,8 @@ const Login = ({ onLogin, texts }: Props) => {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setErrorMessage(texts.wrongLogin)
+      } else if (error instanceof ApiError && error.status === 429) {
+        setErrorMessage(texts.tooManyLogins)
       } else {
         setErrorMessage(texts.loginFailed)
       }
