@@ -4,6 +4,8 @@ App de tickets de soporte. Un cliente abre una incidencia y un agente se la asig
 
 Tiene dos roles con permisos distintos, una API en Node.js con PostgreSQL y una web en React.
 
+**Pruébala:** https://resolta-theta.vercel.app
+
 ![Un ticket en curso visto por el agente](docs/capturas/detalle-agente.png)
 
 | Lista del agente | Tickets del cliente en el móvil |
