@@ -1,3 +1,5 @@
+**Español** | [English](README.en.md)
+
 # Resolta
 
 App de tickets de soporte. Un cliente abre una incidencia y un agente se la asigna, responde y la resuelve.
@@ -11,6 +13,12 @@ Tiene dos roles con permisos distintos, una API en Node.js con PostgreSQL y una 
 | Lista del agente | Tickets del cliente en el móvil |
 |---|---|
 | ![Lista de tickets con el filtro por estado](docs/capturas/lista-agente.png) | ![Lista de tickets en el móvil](docs/capturas/lista-movil.png) |
+
+| Acceso | Ticket nuevo |
+|---|---|
+| ![Pantalla de acceso](docs/capturas/acceso.png) | ![Formulario de ticket nuevo](docs/capturas/nuevo-ticket.png) |
+
+![Lista de tickets en modo oscuro](docs/capturas/modo-oscuro.png)
 
 ## Usuarios de prueba
 
