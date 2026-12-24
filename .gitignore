@@ -3,3 +3,5 @@ dist/
 .env
 .serena/
 coverage/
+test-results/
+playwright-report/
