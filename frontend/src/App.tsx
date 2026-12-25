@@ -206,7 +206,7 @@ const App = () => {
           <span className="footer-brand">Resolta</span>
           <span>
             © {year}{' '}
-            <a href="https://anna-dev-teal.vercel.app" target="_blank" rel="noreferrer">
+            <a href="https://anna-dev.vercel.app" target="_blank" rel="noreferrer">
               @costanna
             </a>
           </span>
