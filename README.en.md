@@ -34,6 +34,8 @@ The login screen has a button for each one. These are public accounts, so don't 
 - **Client:** sign up, open tickets, see your own and reply.
 - **Agent:** see every ticket, filter by status, take the unassigned ones, reply, solve and reopen.
 
+Both can search tickets by subject.
+
 The app is in Spanish, Catalan and English, and has light and dark mode. It follows the system mode on the first visit and remembers your choice afterwards. Tickets and replies are not translated.
 
 ## Tech stack
@@ -110,7 +112,7 @@ npm run test:e2e
 | `GET /api/health` | Anyone | Checks that the API is up |
 | `POST /api/auth/register` | Anyone | Creates a client |
 | `POST /api/auth/login` | Anyone | Logs in |
-| `GET /api/tickets?status=&page=` | Logged in | Lists the tickets you can see, 12 per page |
+| `GET /api/tickets?status=&search=&page=` | Logged in | Lists the tickets you can see, 12 per page |
 | `POST /api/tickets` | Client | Creates a ticket |
 | `GET /api/tickets/:id` | Logged in | Returns a ticket with its replies |
 | `POST /api/tickets/:id/replies` | Owner or assigned agent | Adds a reply |

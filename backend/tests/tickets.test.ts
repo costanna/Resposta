@@ -110,6 +110,96 @@ describe('POST /api/tickets', () => {
   });
 });
 
+describe('GET /api/tickets con búsqueda', () => {
+  const createTickets = async (token: string, titles: string[]) => {
+    for (const title of titles) {
+      await createTicket(token, { ...ticket, title });
+    }
+  };
+
+  const titlesOf = (response: request.Response) => {
+    const titles = [];
+
+    for (const found of response.body.tickets) {
+      titles.push(found.title);
+    }
+
+    return titles;
+  };
+
+  it('busca una parte del asunto sin distinguir mayúsculas', async () => {
+    const ana = await createUser('Ana', 'client');
+    await createTickets(ana.token, ['Cambiar mi CONTRASEÑA', 'Descargar la factura']);
+
+    const response = await listTickets(ana.token, '?search=contrase%C3%B1a');
+
+    expect(titlesOf(response)).toEqual(['Cambiar mi CONTRASEÑA']);
+    expect(response.body.total).toBe(1);
+  });
+
+  it('toma el % como un carácter normal', async () => {
+    const ana = await createUser('Ana', 'client');
+    await createTickets(ana.token, ['Descuento del 50%', 'Otra cosa']);
+
+    const response = await listTickets(ana.token, '?search=%25');
+
+    expect(titlesOf(response)).toEqual(['Descuento del 50%']);
+  });
+
+  it('se combina con el estado', async () => {
+    const ana = await createUser('Ana', 'client');
+    await createTickets(ana.token, ['Factura uno', 'Factura dos']);
+    await pool.query("UPDATE tickets SET status = 'resolved' WHERE title = 'Factura uno'");
+
+    const response = await listTickets(ana.token, '?search=factura&status=resolved');
+
+    expect(titlesOf(response)).toEqual(['Factura uno']);
+  });
+
+  it('cuenta las páginas solo con los resultados', async () => {
+    const ana = await createUser('Ana', 'client');
+
+    for (let i = 1; i <= 13; i++) {
+      await createTicket(ana.token, { ...ticket, title: `Factura ${i}` });
+    }
+
+    await createTickets(ana.token, ['Otra cosa']);
+
+    const response = await listTickets(ana.token, '?search=factura&page=2');
+
+    expect(response.body.total).toBe(13);
+    expect(response.body.totalPages).toBe(2);
+    expect(titlesOf(response)).toEqual(['Factura 1']);
+  });
+
+  it('un cliente no encuentra tickets de otro', async () => {
+    const ana = await createUser('Ana', 'client');
+    const luis = await createUser('Luis', 'client');
+    await createTickets(luis.token, ['Factura de Luis']);
+
+    const response = await listTickets(ana.token, '?search=factura');
+
+    expect(response.body.tickets).toEqual([]);
+  });
+
+  it('una búsqueda en blanco devuelve todo', async () => {
+    const ana = await createUser('Ana', 'client');
+    await createTickets(ana.token, ['Uno', 'Dos']);
+
+    const response = await listTickets(ana.token, '?search=%20%20');
+
+    expect(response.body.total).toBe(2);
+  });
+
+  it.each(['?search=a&search=b', `?search=${'a'.repeat(121)}`])('responde 400 con %s', async (query) => {
+    const ana = await createUser('Ana', 'client');
+
+    const response = await listTickets(ana.token, query);
+
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('GET /api/tickets', () => {
   it('responde 401 sin token', async () => {
     const response = await request(app).get('/api/tickets');

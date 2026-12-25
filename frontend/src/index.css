@@ -449,6 +449,33 @@ small {
   width: auto;
 }
 
+.search {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* El botón ya dice Buscar: la etiqueta queda solo para los lectores de pantalla */
+.search label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  max-width: 24rem;
+}
+
+.search button {
+  margin: 0;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

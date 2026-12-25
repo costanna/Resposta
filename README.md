@@ -34,6 +34,8 @@ La pantalla de acceso tiene un botón para entrar con cada uno. Son cuentas púb
 - **Cliente:** registrarse, abrir tickets, ver los suyos y responder.
 - **Agente:** ver todos los tickets, filtrarlos por estado, asignarse los que no tienen agente, responder, resolver y reabrir.
 
+Los dos pueden buscar tickets por el asunto.
+
 La web está en español, catalán e inglés, y tiene modo claro y oscuro. La primera vez sigue el modo del sistema y después recuerda lo que elijas. Los tickets y las respuestas no se traducen.
 
 ## Tecnologías
@@ -110,7 +112,7 @@ npm run test:e2e
 | `GET /api/health` | Todos | Comprueba que la API responde |
 | `POST /api/auth/register` | Todos | Crea un cliente |
 | `POST /api/auth/login` | Todos | Inicia sesión |
-| `GET /api/tickets?status=&page=` | Con sesión | Lista los tickets que puede ver, de 12 en 12 |
+| `GET /api/tickets?status=&search=&page=` | Con sesión | Lista los tickets que puede ver, de 12 en 12 |
 | `POST /api/tickets` | Cliente | Crea un ticket |
 | `GET /api/tickets/:id` | Con sesión | Devuelve un ticket con sus respuestas |
 | `POST /api/tickets/:id/replies` | Dueño o agente asignado | Añade una respuesta |

@@ -30,11 +30,15 @@ export type TicketPage = {
   totalPages: number
 }
 
-export const getTickets = (status: string, page: number): Promise<TicketPage> => {
+export const getTickets = (status: string, search: string, page: number): Promise<TicketPage> => {
   const params = new URLSearchParams()
 
   if (status !== '') {
     params.set('status', status)
+  }
+
+  if (search !== '') {
+    params.set('search', search)
   }
 
   params.set('page', String(page))

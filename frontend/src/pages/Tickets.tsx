@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import type { User } from '../api/client'
 import { getTickets } from '../api/tickets'
@@ -31,6 +32,16 @@ const Tickets = ({ user, texts }: Props) => {
     }
   }
 
+  const search = searchParams.get('search') || ''
+  const [searchText, setSearchText] = useState(search)
+  const [previousSearch, setPreviousSearch] = useState(search)
+
+  // La dirección cambia al volver atrás o al pulsar en el menú, y el campo tiene que cambiar con ella
+  if (search !== previousSearch) {
+    setPreviousSearch(search)
+    setSearchText(search)
+  }
+
   const pageParam = searchParams.get('page')
   let page = 1
 
@@ -47,7 +58,7 @@ const Tickets = ({ user, texts }: Props) => {
         setTickets(null)
         setLoadFailed(false)
 
-        const result = await getTickets(status, page)
+        const result = await getTickets(status, search, page)
 
         if (!ignore) {
           setTickets(result.tickets)
@@ -66,25 +77,21 @@ const Tickets = ({ user, texts }: Props) => {
     return () => {
       ignore = true
     }
-  }, [attempt, status, page])
+  }, [attempt, status, search, page])
 
   const handleRetry = () => {
     setAttempt(attempt + 1)
   }
 
-  const handleStatusChange = (value: string) => {
-    if (value === '') {
-      setSearchParams({})
-    } else {
-      setSearchParams({ status: value })
-    }
-  }
-
-  const handlePageChange = (newPage: number) => {
+  const changeParams = (newStatus: string, newSearch: string, newPage: number) => {
     const params = new URLSearchParams()
 
-    if (status !== '') {
-      params.set('status', status)
+    if (newStatus !== '') {
+      params.set('status', newStatus)
+    }
+
+    if (newSearch !== '') {
+      params.set('search', newSearch)
     }
 
     if (newPage > 1) {
@@ -92,6 +99,19 @@ const Tickets = ({ user, texts }: Props) => {
     }
 
     setSearchParams(params)
+  }
+
+  const handleStatusChange = (value: string) => {
+    changeParams(value, search, 1)
+  }
+
+  const handlePageChange = (newPage: number) => {
+    changeParams(status, search, newPage)
+  }
+
+  const handleSearch = (event: SubmitEvent) => {
+    event.preventDefault()
+    changeParams(status, searchText.trim(), 1)
   }
 
   let title = texts.myTickets
@@ -104,6 +124,10 @@ const Tickets = ({ user, texts }: Props) => {
 
   if (status !== '') {
     emptyText = texts.noTicketsWithStatus
+  }
+
+  if (search !== '') {
+    emptyText = texts.noTicketsFound
   }
 
   let content = <p role="status">{texts.loadingTickets}</p>
@@ -177,6 +201,20 @@ const Tickets = ({ user, texts }: Props) => {
           </Link>
         )}
       </div>
+      <form className="search" role="search" onSubmit={handleSearch}>
+        <label htmlFor="search">{texts.search}</label>
+        <input
+          id="search"
+          type="search"
+          maxLength={120}
+          placeholder={texts.searchPlaceholder}
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+        />
+        <button type="submit" className="secondary">
+          {texts.search}
+        </button>
+      </form>
       {content}
       {totalPages > 1 && !loadFailed && (
         <nav className="pagination" aria-label={texts.pagination}>

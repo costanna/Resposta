@@ -127,6 +127,21 @@ export const listTickets = async (req: Request, res: Response) => {
   // null significa que no se filtra por ese campo
   let clientId = null;
   let statusFilter = null;
+  let searchFilter = null;
+  const searchParam = req.query.search;
+
+  if (searchParam !== undefined) {
+    if (typeof searchParam !== 'string' || searchParam.trim().length > 120) {
+      res.status(400).json({ error: 'Búsqueda no válida' });
+      return;
+    }
+
+    const cleanSearch = searchParam.trim();
+
+    if (cleanSearch !== '') {
+      searchFilter = cleanSearch;
+    }
+  }
 
   if (res.locals.user.role !== 'agent') {
     clientId = res.locals.user.id;
@@ -139,11 +154,13 @@ export const listTickets = async (req: Request, res: Response) => {
   const where = `
     WHERE ($1::integer IS NULL OR t.client_id = $1)
       AND ($2::text IS NULL OR t.status = $2)
+      AND ($3::text IS NULL OR strpos(lower(t.title), lower($3)) > 0)
   `;
 
   const countResult = await pool.query(`SELECT COUNT(*)::integer AS total FROM tickets t ${where}`, [
     clientId,
     statusFilter,
+    searchFilter,
   ]);
   const total = countResult.rows[0].total;
 
@@ -164,8 +181,8 @@ export const listTickets = async (req: Request, res: Response) => {
     `${SELECT_TICKETS}
     ${where}
     ORDER BY t.created_at DESC, t.id DESC
-    LIMIT $3 OFFSET $4`,
-    [clientId, statusFilter, PAGE_SIZE, offset]
+    LIMIT $4 OFFSET $5`,
+    [clientId, statusFilter, searchFilter, PAGE_SIZE, offset]
   );
 
   res.status(200).json({ tickets: result.rows, total, page, totalPages });
