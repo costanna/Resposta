@@ -104,6 +104,18 @@ export const createTicket = async (req: Request, res: Response, next: NextFuncti
   }
 };
 
+// Cuenta todos los tickets, sin tener en cuenta el filtro ni la búsqueda
+const countByStatus = async () => {
+  const result = await pool.query('SELECT status, COUNT(*)::integer AS total FROM tickets GROUP BY status');
+  const counts = { open: 0, in_progress: 0, resolved: 0 };
+
+  for (const row of result.rows) {
+    counts[row.status as keyof typeof counts] = row.total;
+  }
+
+  return counts;
+};
+
 export const listTickets = async (req: Request, res: Response) => {
   const status = req.query.status;
 
@@ -185,7 +197,13 @@ export const listTickets = async (req: Request, res: Response) => {
     [clientId, statusFilter, searchFilter, PAGE_SIZE, offset]
   );
 
-  res.status(200).json({ tickets: result.rows, total, page, totalPages });
+  let counts = null;
+
+  if (res.locals.user.role === 'agent') {
+    counts = await countByStatus();
+  }
+
+  res.status(200).json({ tickets: result.rows, total, page, totalPages, counts });
 };
 
 export const getTicket = async (req: Request, res: Response) => {

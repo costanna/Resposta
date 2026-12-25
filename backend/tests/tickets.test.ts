@@ -200,6 +200,30 @@ describe('GET /api/tickets con búsqueda', () => {
   });
 });
 
+describe('GET /api/tickets con contadores', () => {
+  it('el agente recibe cuántos hay de cada estado, aunque filtre', async () => {
+    const ana = await createUser('Ana', 'client');
+    const marta = await createUser('Marta', 'agent');
+    await createTicket(ana.token, ticket);
+    await createTicket(ana.token, ticket);
+    await createTicket(ana.token, ticket);
+    await pool.query("UPDATE tickets SET status = 'resolved' WHERE id = 1");
+
+    const response = await listTickets(marta.token, '?status=resolved&search=nada');
+
+    expect(response.body.counts).toEqual({ open: 2, in_progress: 0, resolved: 1 });
+  });
+
+  it('el cliente no recibe los contadores', async () => {
+    const ana = await createUser('Ana', 'client');
+    await createTicket(ana.token, ticket);
+
+    const response = await listTickets(ana.token);
+
+    expect(response.body.counts).toBeNull();
+  });
+});
+
 describe('GET /api/tickets', () => {
   it('responde 401 sin token', async () => {
     const response = await request(app).get('/api/tickets');
@@ -333,7 +357,7 @@ describe('GET /api/tickets', () => {
 
     const response = await listTickets(ana.token);
 
-    expect(response.body).toEqual({ tickets: [], total: 0, page: 1, totalPages: 1 });
+    expect(response.body).toEqual({ tickets: [], total: 0, page: 1, totalPages: 1, counts: null });
   });
 
   it('devuelve la última página si se pide una más alta', async () => {

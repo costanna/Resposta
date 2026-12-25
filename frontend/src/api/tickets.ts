@@ -23,11 +23,18 @@ export type TicketWithReplies = Ticket & {
   replies: Reply[]
 }
 
+export type StatusCounts = {
+  open: number
+  in_progress: number
+  resolved: number
+}
+
 export type TicketPage = {
   tickets: Ticket[]
   total: number
   page: number
   totalPages: number
+  counts: StatusCounts | null
 }
 
 export const getTickets = (status: string, search: string, page: number): Promise<TicketPage> => {

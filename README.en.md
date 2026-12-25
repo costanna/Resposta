@@ -34,7 +34,7 @@ The login screen has a button for each one. These are public accounts, so don't 
 - **Client:** sign up, open tickets, see your own and reply.
 - **Agent:** see every ticket, filter by status, take the unassigned ones, reply, solve and reopen.
 
-Both can search tickets by subject.
+Both can search tickets by subject. The agent also sees how many are open, in progress and solved.
 
 The app is in Spanish, Catalan and English, and has light and dark mode. It follows the system mode on the first visit and remembers your choice afterwards. Tickets and replies are not translated.
 

@@ -3,7 +3,7 @@ import type { SubmitEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import type { User } from '../api/client'
 import { getTickets } from '../api/tickets'
-import type { Ticket } from '../api/tickets'
+import type { StatusCounts, Ticket } from '../api/tickets'
 import type { Texts } from '../texts'
 import { formatDate, getStatusName } from '../utils/format'
 
@@ -14,6 +14,7 @@ type Props = {
 
 const Tickets = ({ user, texts }: Props) => {
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
+  const [counts, setCounts] = useState<StatusCounts | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -62,6 +63,7 @@ const Tickets = ({ user, texts }: Props) => {
 
         if (!ignore) {
           setTickets(result.tickets)
+          setCounts(result.counts)
           setCurrentPage(result.page)
           setTotalPages(result.totalPages)
         }
@@ -201,6 +203,22 @@ const Tickets = ({ user, texts }: Props) => {
           </Link>
         )}
       </div>
+      {counts && (
+        <ul className="counts">
+          <li>
+            <strong>{counts.open}</strong>
+            <span className="status status-open">{getStatusName('open', texts)}</span>
+          </li>
+          <li>
+            <strong>{counts.in_progress}</strong>
+            <span className="status status-in_progress">{getStatusName('in_progress', texts)}</span>
+          </li>
+          <li>
+            <strong>{counts.resolved}</strong>
+            <span className="status status-resolved">{getStatusName('resolved', texts)}</span>
+          </li>
+        </ul>
+      )}
       <form className="search" role="search" onSubmit={handleSearch}>
         <label htmlFor="search">{texts.search}</label>
         <input
