@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { User } from '../api/client'
 import { getTickets } from '../api/tickets'
+import Pagination from '../components/Pagination'
+import TicketTable from '../components/TicketTable'
 import type { StatusCounts, Ticket } from '../api/tickets'
 import type { Texts } from '../texts'
-import { formatDate, getStatusName } from '../utils/format'
+import { getStatusName } from '../utils/format'
 
 type Props = {
   user: User
@@ -20,7 +22,6 @@ const Tickets = ({ user, texts }: Props) => {
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [searchParams, setSearchParams] = useSearchParams()
-  const location = useLocation()
 
   const isAgent = user.role === 'agent'
   const statusParam = searchParams.get('status')
@@ -148,38 +149,7 @@ const Tickets = ({ user, texts }: Props) => {
   } else if (tickets && tickets.length === 0) {
     content = <p>{emptyText}</p>
   } else if (tickets) {
-    content = (
-      <table className="tickets">
-        <thead>
-          <tr>
-            <th scope="col">{texts.subject}</th>
-            <th scope="col">{texts.status}</th>
-            {isAgent && <th scope="col">{texts.client}</th>}
-            <th scope="col">{texts.agent}</th>
-            <th scope="col">{texts.date}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tickets.map((ticket) => (
-            <tr key={ticket.id}>
-              <td>
-                <Link to={`/tickets/${ticket.id}`} state={{ search: location.search }} className="card-title">
-                  {ticket.title}
-                </Link>
-              </td>
-              <td>
-                <span className={`status status-${ticket.status}`}>{getStatusName(ticket.status, texts)}</span>
-              </td>
-              {isAgent && <td data-label={texts.client}>{ticket.clientName}</td>}
-              <td data-label={texts.agent}>{ticket.agentName || texts.unassigned}</td>
-              <td data-label={texts.date} className="date">
-                {formatDate(ticket.createdAt, texts.locale)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )
+    content = <TicketTable tickets={tickets} isAgent={isAgent} texts={texts} />
   }
 
   return (
@@ -235,27 +205,7 @@ const Tickets = ({ user, texts }: Props) => {
       </form>
       {content}
       {totalPages > 1 && !loadFailed && (
-        <nav className="pagination" aria-label={texts.pagination}>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => handlePageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-          >
-            {texts.previous}
-          </button>
-          <span>
-            {texts.page} {currentPage} {texts.of} {totalPages}
-          </span>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => handlePageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-          >
-            {texts.next}
-          </button>
-        </nav>
+        <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} texts={texts} />
       )}
     </>
   )
