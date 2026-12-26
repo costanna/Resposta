@@ -695,6 +695,13 @@ li .text {
   margin-top: 1rem;
 }
 
+/* En pantallas anchas todo se veía pequeño. Las medidas van en rem, así que crecen juntas */
+@media (min-width: 80rem) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
 /* Con la barra lateral, con menos relleno las palabras no se parten letra a letra */
 @media (max-width: 58rem) {
   .tickets th,
